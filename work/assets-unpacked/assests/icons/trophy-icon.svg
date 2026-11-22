@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="purple" x1="95" y1="82" x2="408" y2="423" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#E7A2FF"/>
+      <stop offset="0.48" stop-color="#C66BFA"/>
+      <stop offset="1" stop-color="#A84DEB"/>
+    </linearGradient>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="8" result="blur1"/>
+      <feGaussianBlur in="SourceGraphic" stdDeviation="2.5" result="blur2"/>
+      <feMerge><feMergeNode in="blur1"/><feMergeNode in="blur2"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <g stroke="url(#purple)" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)">
+    <!-- cup rim and bowl -->
+    <path d="M139 91H373V218C373 286 321 335 256 335C191 335 139 286 139 218V91Z"/>
+    <!-- handles -->
+    <path d="M139 126H103C85 126 73 140 73 158V179C73 208 96 231 125 231H143"/>
+    <path d="M373 126H409C427 126 439 140 439 158V179C439 208 416 231 387 231H369"/>
+    <!-- stem and foot -->
+    <path d="M256 335V391"/>
+    <path d="M216 391H296"/>
+    <path d="M216 391C216 414 198 425 176 425H336C314 425 296 414 296 391"/>
+    <!-- star -->
+    <path d="M256 151L278 196L328 203L292 238L300 288L256 264L212 288L220 238L184 203L234 196L256 151Z" fill="url(#purple)" stroke="url(#purple)" stroke-width="9" stroke-linejoin="round"/>
+  </g>
+</svg>

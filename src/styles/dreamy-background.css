@@ -1,0 +1,5 @@
+body{background:linear-gradient(180deg,rgba(18,14,34,.12),rgba(18,14,34,.34)),url('/moonlit-sakura-rooftop.png') center center/cover fixed,var(--midnight)}
+.sidebar{background:rgba(20,15,34,.38);backdrop-filter:blur(8px)}
+.welcome{background:linear-gradient(115deg,rgba(48,34,70,.82),rgba(29,23,48,.58))}
+.summary{background:rgba(42,34,67,.87)}
+@media(max-width:700px){body{background:linear-gradient(180deg,rgba(21,14,39,.12),rgba(21,14,39,.32)),url('/moonlit-sakura-rooftop.png') center center/cover fixed no-repeat,var(--midnight)}.content{position:relative}.content:before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(21,14,39,.1),rgba(21,14,39,.34)),url('/moonlit-sakura-rooftop.png') 52% center/cover no-repeat}}

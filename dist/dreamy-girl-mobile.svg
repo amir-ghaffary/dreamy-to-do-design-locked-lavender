@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1800" fill="none">
+  <defs>
+    <linearGradient id="night" x1="450" y1="0" x2="450" y2="1800" gradientUnits="userSpaceOnUse"><stop stop-color="#17122F"/><stop offset=".3" stop-color="#48265D"/><stop offset=".63" stop-color="#9A4C8A"/><stop offset="1" stop-color="#261934"/></linearGradient>
+    <radialGradient id="pinkGlow" cx="0" cy="0" r="1" gradientTransform="matrix(0 750 -510 0 431 711)" gradientUnits="userSpaceOnUse"><stop stop-color="#F28BC8" stop-opacity=".57"/><stop offset="1" stop-color="#301A45" stop-opacity="0"/></radialGradient>
+    <linearGradient id="hair" x1="222" y1="187" x2="523" y2="512" gradientUnits="userSpaceOnUse"><stop stop-color="#3A1F4D"/><stop offset=".44" stop-color="#17142D"/><stop offset=".72" stop-color="#74396F"/><stop offset="1" stop-color="#241734"/></linearGradient>
+    <linearGradient id="skin" x1="332" y1="267" x2="452" y2="454" gradientUnits="userSpaceOnUse"><stop stop-color="#FFD9D3"/><stop offset="1" stop-color="#ECAABF"/></linearGradient>
+    <linearGradient id="headphone" x1="267" y1="231" x2="348" y2="381" gradientUnits="userSpaceOnUse"><stop stop-color="#FFC7F3"/><stop offset="1" stop-color="#B872E4"/></linearGradient>
+    <linearGradient id="sweater" x1="274" y1="443" x2="484" y2="611" gradientUnits="userSpaceOnUse"><stop stop-color="#E9A9F0"/><stop offset="1" stop-color="#8655B3"/></linearGradient>
+    <linearGradient id="city" x1="450" y1="1064" x2="450" y2="1466" gradientUnits="userSpaceOnUse"><stop stop-color="#372247"/><stop offset="1" stop-color="#171329"/></linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="28"/></filter>
+    <pattern id="windows" width="46" height="57" patternUnits="userSpaceOnUse"><rect x="13" y="12" width="8" height="16" rx="3" fill="#F5A4D6" fill-opacity=".58"/><rect x="29" y="35" width="8" height="13" rx="3" fill="#BA9BFA" fill-opacity=".46"/></pattern>
+  </defs>
+  <path fill="url(#night)" d="M0 0h900v1800H0z"/><path fill="url(#pinkGlow)" d="M0 0h900v1800H0z"/>
+  <!-- cherry blossom canopy -->
+  <g fill="#F18BCB" fill-opacity=".72"><circle cx="54" cy="81" r="84"/><circle cx="175" cy="35" r="91"/><circle cx="319" cy="7" r="64"/><circle cx="25" cy="211" r="83"/><circle cx="134" cy="175" r="70"/><circle cx="222" cy="114" r="48"/></g>
+  <g fill="#FFC4E8" fill-opacity=".72"><circle cx="91" cy="118" r="19"/><circle cx="178" cy="74" r="16"/><circle cx="37" cy="53" r="14"/><circle cx="258" cy="42" r="15"/><circle cx="143" cy="215" r="17"/><circle cx="297" cy="132" r="13"/><circle cx="22" cy="280" r="15"/></g>
+  <path d="M0 164c108-34 154-100 240-184M89 95 25 24m134 21-11-95m-32 199 83 7" stroke="#332040" stroke-width="16" stroke-linecap="round" opacity=".8"/>
+  <!-- moon and stars -->
+  <circle cx="704" cy="205" r="69" fill="#F8CEFF" fill-opacity=".27" filter="url(#glow)"/><circle cx="704" cy="205" r="46" fill="#FFE7EF"/><circle cx="719" cy="188" r="10" fill="#DDB4EC" fill-opacity=".55"/><circle cx="687" cy="224" r="7" fill="#DDB4EC" fill-opacity=".45"/>
+  <g fill="#FFE7F8"><circle cx="514" cy="135" r="3"/><circle cx="617" cy="74" r="2"/><circle cx="810" cy="311" r="2.5"/><circle cx="550" cy="310" r="2"/><circle cx="790" cy="111" r="2"/><circle cx="467" cy="232" r="2"/></g>
+  <path d="M585 283v18m-9-9h18M800 391v13m-6.5-6.5h13" stroke="#FFC5EC" stroke-width="2" stroke-linecap="round"/>
+  <!-- illustrated girl portrait -->
+  <ellipse cx="365" cy="531" rx="171" ry="42" fill="#F28ACB" fill-opacity=".35" filter="url(#glow)"/>
+  <path d="M212 373c-28-155 38-249 155-249 121 0 179 100 157 248l-19 122-52 75H260l-42-93-6-103Z" fill="url(#hair)" stroke="#E9A2E9" stroke-width="5"/>
+  <path d="M259 327c11-84 49-126 103-126 62 0 104 48 109 126l-4 94c-6 68-45 110-105 110-57 0-96-43-102-108l-1-96Z" fill="url(#skin)"/>
+  <path d="M253 330c-5-105 38-180 112-184 86-5 133 66 117 178-21-12-41-31-52-57-31 35-83 53-145 51l-32 12Z" fill="url(#hair)"/>
+  <path d="M263 337c-17 14-25 38-18 60 5 15 16 23 28 22M464 338c17 14 23 38 16 58-5 14-14 21-26 22" stroke="#D889B9" stroke-width="7" stroke-linecap="round"/>
+  <path d="M302 389c13-13 30-14 43-2m47 0c13-13 29-12 41 2" stroke="#512E54" stroke-width="7" stroke-linecap="round"/>
+  <path d="M312 399c8 6 18 6 26 0m60 0c8 6 18 6 26 0" stroke="#5D3658" stroke-width="3.5" stroke-linecap="round"/><path d="M378 407c-2 13-8 21-15 23" stroke="#D38A9F" stroke-width="3" stroke-linecap="round"/>
+  <path d="M370 447c11 8 25 8 36-1" stroke="#B95E83" stroke-width="4" stroke-linecap="round"/><path d="M301 427c10 7 22 7 32 0m91 0c9 6 19 6 28 0" stroke="#EF91AF" stroke-width="10" stroke-linecap="round" opacity=".62"/>
+  <!-- headphones -->
+  <path d="M241 353c-18-115 25-202 126-212 101-10 146 68 132 176" stroke="#F6B4F2" stroke-width="19" stroke-linecap="round"/><path d="M244 343c-14-94 28-169 111-181" stroke="#A96BD1" stroke-width="7" stroke-linecap="round"/>
+  <rect x="218" y="330" width="53" height="104" rx="24" fill="url(#headphone)" stroke="#FFE0FA" stroke-width="5"/><rect x="228" y="346" width="31" height="73" rx="15" fill="#783B9B"/><circle cx="243" cy="382" r="10" fill="#F9C7F0"/>
+  <rect x="445" y="318" width="48" height="95" rx="22" fill="url(#headphone)" stroke="#FFE0FA" stroke-width="5"/><rect x="455" y="333" width="27" height="66" rx="13" fill="#713C95"/>
+  <!-- hair shine -->
+  <path d="M285 247c24-53 70-77 115-74m-94 96c20-23 41-35 64-40" stroke="#C780D5" stroke-width="7" stroke-linecap="round" opacity=".66"/><path d="M468 252c13 45 16 82 8 116" stroke="#E89BD6" stroke-width="5" stroke-linecap="round" opacity=".58"/>
+  <path d="M274 473c28 37 61 57 105 58 45 0 81-22 106-62l40 56 57 82H211l20-76 43-58Z" fill="url(#sweater)" stroke="#F0B5EC" stroke-width="5"/><path d="M340 523c22 27 51 27 74-1" stroke="#FFD0F0" stroke-width="6" stroke-linecap="round" opacity=".8"/><path d="m281 560 39 48m182-52-41 53" stroke="#F5C2F0" stroke-width="5" stroke-linecap="round" opacity=".45"/>
+  <!-- soft cloud ribbon behind interface -->
+  <path d="M0 668c100-54 180-15 264-39 99-29 177 9 259 0 140-16 231-35 377 24v226H0V668Z" fill="#E890D2" fill-opacity=".12"/>
+  <path d="M0 817c120-35 190-13 293-22 129-11 244 8 368-3 91-8 165-17 239 10v192H0V817Z" fill="#F3A3D8" fill-opacity=".07"/>
+  <!-- city skyline, kept low for UI readability -->
+  <path d="M0 1225h62v-98h67v112h50v-177h81v164h47v-96h78v117h42v-155h77v125h38v-207h77v207h41v-117h81v135h42v-180h73v164h42v-92h83v104h55v-137h63v408H0v-377Z" fill="url(#city)"/>
+  <path d="M0 1225h62v-98h67v112h50v-177h81v164h47v-96h78v117h42v-155h77v125h38v-207h77v207h41v-117h81v135h42v-180h73v164h42v-92h83v104h55v-137h63v408H0v-377Z" fill="url(#windows)" opacity=".8"/>
+  <path d="M592 1018h77v207h-77zM627 951h7v67h-7z" fill="#20172F"/><circle cx="631" cy="941" r="6" fill="#F6B1E0"/>
+  <path d="M0 1462c104-63 207-31 315 8 121 45 209 27 310-6 107-35 180-15 275 10v326H0v-338Z" fill="#19142A"/>
+  <!-- curled-up cat at the foot -->
+  <ellipse cx="447" cy="1657" rx="194" ry="85" fill="#CB83CA" fill-opacity=".19" filter="url(#glow)"/>
+  <path d="M255 1697c18-83 88-120 173-98 42 11 78 45 94 89 53-39 110-30 130 9 19 39-15 68-73 68H322c-49 0-78-26-67-68Z" fill="#F5B8D8" stroke="#FFD6ED" stroke-width="5"/>
+  <path d="m359 1616 15-84 62 59m100 9 55-66 10 103" fill="#F0B0D8" stroke="#FFD6ED" stroke-width="5" stroke-linejoin="round"/><path d="m380 1616 8-42 31 30m153 8 28-34 4 48" fill="#B86CA9"/>
+  <path d="M402 1664c9 12 18 12 27 0m44 0c9 12 18 12 27 0" stroke="#533451" stroke-width="5" stroke-linecap="round"/><path d="m457 1682 9 7 9-7m-9 7v8m-3-1-14 7m17-7 14 7" stroke="#A75A89" stroke-width="4" stroke-linecap="round"/><path d="M398 1682h-44m47 8-40 11m185-19h40m-44 8 39 11" stroke="#FFE0ED" stroke-width="3" stroke-linecap="round" opacity=".9"/>
+  <!-- foreground flower petals -->
+  <g fill="#F5A6D7"><path d="M42 1548c-42-34-25-73 6-72 28 1 39 35-6 72Z"/><path d="M43 1547c-5-54 29-72 48-47 16 21-4 49-48 47Z"/><path d="M43 1548c40-41 76-22 64 9-10 26-44 27-64-9Z"/></g><circle cx="45" cy="1552" r="8" fill="#FFE18B"/>
+  <g fill="#F7C4E8"><circle cx="763" cy="844" r="7"/><circle cx="802" cy="883" r="5"/><circle cx="79" cy="1002" r="6"/><circle cx="834" cy="1064" r="5"/><circle cx="98" cy="1434" r="5"/></g>
+  <path d="M0 0h900v1800H0z" fill="#160F26" fill-opacity=".16"/>
+</svg>
