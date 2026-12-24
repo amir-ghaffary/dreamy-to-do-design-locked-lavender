@@ -12,6 +12,7 @@ import { useUserProfile } from './hooks/useUserProfile.js'
 import { usePwaInstall } from './hooks/usePwaInstall.js'
 import { tehranCalendarInfo } from './utils/storageUtils.js'
 import { normalizeTask, nextOccurrence, parseTags, reminderTimeFor, formatReminder, taskMatchesSearch, PERSIAN_WEEKDAYS, REPEAT_OPTIONS, REPEAT_LABELS } from './utils/taskUtils.js'
+import { normalizeEvent } from './utils/eventUtils.js'
 
 const nav = [{ label: 'خانه', Icon: House }, { label: 'تقویم', Icon: CalendarDays }, { label: 'دستاوردها', Icon: Trophy }, { label: 'تنظیمات', Icon: Settings }]
 
@@ -26,6 +27,10 @@ export default function App() {
       }
     } catch {}
     return (Array.isArray(stored) ? stored : []).map((task,index)=>normalizeTask(task,index))
+  })
+  const [events, setEvents] = useState(() => {
+    const stored = readStore('dreamy_events', [])
+    return (Array.isArray(stored) ? stored : []).map((event, index) => normalizeEvent(event, index))
   })
   const [draft, setDraft] = useState('')
   const [draftPriority, setDraftPriority] = useState('normal')
@@ -60,14 +65,16 @@ export default function App() {
   const fullscreenSupported=Boolean(document.fullscreenEnabled&&document.documentElement.requestFullscreen)
   const [fullscreenMessage,setFullscreenMessage]=useState('')
   useEffect(() => { const t = window.setTimeout(() => writeStore('dreamy_tasks', tasks), 250); return () => window.clearTimeout(t) }, [tasks])
+  useEffect(() => { const t = window.setTimeout(() => writeStore('dreamy_events', events), 250); return () => window.clearTimeout(t) }, [events])
   useEffect(() => {
     // App badge = reminders still ahead today (installed PWA, where supported).
     try {
       const endOfDay = new Date(); endOfDay.setHours(23, 59, 59, 999)
       const count = tasks.filter(t => !t.done && t.reminderAt && new Date(t.reminderAt) <= endOfDay).length
+        + events.filter(e => e.reminderAt && new Date(e.reminderAt) <= endOfDay).length
       if (count > 0) navigator.setAppBadge?.(count); else navigator.clearAppBadge?.()
     } catch {}
-  }, [tasks])
+  }, [tasks, events])
   useEffect(() => { const t = window.setTimeout(() => setDebouncedSearch(search), 200); return () => window.clearTimeout(t) }, [search])
   // Gentle reminder scheduler: checks while the app is open / on return.
   useEffect(() => {
@@ -82,6 +89,15 @@ export default function App() {
         }
         return current.map(t => due.some(d => d.id === t.id) ? { ...t, reminderNotifiedAt: new Date(now).toISOString() } : t)
       })
+      setEvents(current => {
+        const due = current.filter(e => e.reminderAt && !e.reminderNotifiedAt && new Date(e.reminderAt).getTime() <= now)
+        if (!due.length) return current
+        setDueReminders(prev => [...prev.filter(r => !due.some(d => d.id === r.id)), ...due.map(e => ({ id: e.id, kind: 'event', title: `رویداد: ${e.title}`, reminderAt: e.reminderAt, missed: now - new Date(e.reminderAt).getTime() > 5 * 60 * 1000 }))])
+        if ('Notification' in window && Notification.permission === 'granted') {
+          due.forEach(e => { try { new Notification('یادآوری رویداد Dreamy ☾', { body: e.title, icon: '/icons/icon-192.png', tag: `dreamy-event-${e.id}` }) } catch {} })
+        }
+        return current.map(e => due.some(d => d.id === e.id) ? { ...e, reminderNotifiedAt: new Date(now).toISOString() } : e)
+      })
     }
     check()
     const timer = window.setInterval(check, 20000)
@@ -90,12 +106,29 @@ export default function App() {
     return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', onVisible) }
   }, [])
   const requestNotificationPermission = () => { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {}) }
-  const snoozeReminder = (id, minutes) => {
-    setTasks(current => current.map(t => t.id === id ? { ...t, reminderAt: new Date(Date.now() + minutes * 60000).toISOString(), reminderNotifiedAt: null } : t))
+  const snoozeReminder = (id, minutes, kind) => {
+    const reminderAt = new Date(Date.now() + minutes * 60000).toISOString()
+    if (kind === 'event') setEvents(current => current.map(e => e.id === id ? { ...e, reminderAt, reminderNotifiedAt: null } : e))
+    else setTasks(current => current.map(t => t.id === id ? { ...t, reminderAt, reminderNotifiedAt: null } : t))
     setDueReminders(prev => prev.filter(r => r.id !== id))
   }
-  const dismissReminder = (id) => {
-    setTasks(current => current.map(t => t.id === id ? { ...t, reminderAt: null, reminderNotifiedAt: null } : t))
+  const dismissReminder = (id, kind) => {
+    if (kind === 'event') setEvents(current => current.map(e => e.id === id ? { ...e, reminder: 'none', reminderAt: null, reminderNotifiedAt: null } : e))
+    else setTasks(current => current.map(t => t.id === id ? { ...t, reminderAt: null, reminderNotifiedAt: null } : t))
+    setDueReminders(prev => prev.filter(r => r.id !== id))
+  }
+  const saveEvent = (event) => {
+    if (event.reminderAt && new Date(event.reminderAt) > new Date()) requestNotificationPermission()
+    setEvents(current => {
+      const existing = current.find(e => e.id === event.id)
+      // A changed reminder time re-arms the reminder; an unchanged one keeps
+      // its notified state so editing the title never re-fires it.
+      const saved = normalizeEvent({ ...event, reminderNotifiedAt: existing && existing.reminderAt === event.reminderAt ? existing.reminderNotifiedAt : null })
+      return existing ? current.map(e => e.id === event.id ? saved : e) : [...current, saved]
+    })
+  }
+  const deleteEvent = (id) => {
+    setEvents(current => current.filter(e => e.id !== id))
     setDueReminders(prev => prev.filter(r => r.id !== id))
   }
   useEffect(() => { writeStore('dreamy_focus_seconds', focusSeconds) }, [focusSeconds])
@@ -166,7 +199,7 @@ export default function App() {
   return <main className={`shell${isFullscreen ? ' shell--fullscreen' : ''}`}>
     <aside className="sidebar"><div className="brand"><span className="brand-icon"><Sparkles size={19}/></span><span>Dreamy<span className="brand-light"> To-Do</span></span></div><div className="side-caption">فضای شخصی تو</div><nav>{nav.map(({label, Icon}) => <button onClick={()=>navigate(label)} className={`side-link ${activeNav===label?'selected':''}`} key={label}><Icon size={19}/>{label}</button>)}</nav><div className="sidebar-note"><Sparkles size={16}/><span>قدم‌های کوچک،<br/>تغییرهای بزرگ.</span></div><div className="profile"><div className="avatar">{profile.name.slice(0,1)}</div><div><b>سلام، {profile.name}</b><small>روزت روشن ✨</small></div></div></aside>
     <section className="content"><header className="topbar"><div className="topbar-actions"><button className="icon-button menu-button" aria-label="باز کردن منو" aria-expanded={menuOpen} onClick={()=>setMenuOpen(true)}><Menu/></button>{fullscreenSupported&&<button className="icon-button fullscreen-button" aria-label={isFullscreen?'خروج از تمام‌صفحه':'ورود به تمام‌صفحه'} title={isFullscreen?'خروج از تمام‌صفحه':'ورود به تمام‌صفحه'} aria-pressed={isFullscreen} onClick={toggleFullscreen}>{isFullscreen?<Minimize2/>:<Maximize2/>}</button>}</div><div className="tehran-clock" aria-label="زمان تهران"><span className="live-indicator"/><div className="tehran-date">{tehranCalendar.dateLabel}</div><span className="clock-separator"/><Clock size={15} className="clock-icon"/><time className="tehran-time" dir="ltr">{tehranCalendar.timeLabel}</time><span className="tehran-zone">تهران</span></div><button className="icon-button settings-button" aria-label="تنظیمات" onClick={()=>navigate('تنظیمات')}><Settings size={19}/></button></header>{fullscreenMessage&&<button className="fullscreen-message" onClick={()=>setFullscreenMessage('')}>{fullscreenMessage} ×</button>}
-      <motion.div className="page-transition" key={activeNav} initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} transition={{duration:.24,ease:'easeOut'}}>{activeNav==='تقویم' ? <Calendar tasks={tasks}/> : activeNav==='دستاوردها' ? <Achievements {...achievements}/> : activeNav==='تنظیمات' ? <SettingsPage profile={profile} saveName={saveName} pwa={pwa} version={__APP_VERSION__}/> : activeNav==='خانه' ? <>
+      <motion.div className="page-transition" key={activeNav} initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} transition={{duration:.24,ease:'easeOut'}}>{activeNav==='تقویم' ? <Calendar tasks={tasks} events={events} onSaveEvent={saveEvent} onDeleteEvent={deleteEvent}/> : activeNav==='دستاوردها' ? <Achievements {...achievements}/> : activeNav==='تنظیمات' ? <SettingsPage profile={profile} saveName={saveName} pwa={pwa} version={__APP_VERSION__}/> : activeNav==='خانه' ? <>
       <div className="welcome"><div><div className="eyebrow">یک شروع آرام برای امروز</div><h1>سلام، {profile.name} <span>♡</span></h1><p>برای رویاهایت جا باز کن؛ بقیه‌اش قدم به قدم پیش می‌رود.</p></div><div className="moon-art" aria-hidden="true"><span className="moon">☾</span><i>✦</i><b>✧</b></div></div>
       <MusicPlayer addRequested={musicAddRequested} onAddHandled={()=>setMusicAddRequested(false)}/>
       <section className="summary"><div><span>کارهای امروز</span><strong>{tasks.filter(t=>!t.done).length}<small> کار باقی‌مانده</small></strong></div><div className="progress-ring"><span>{Math.round((tasks.filter(t=>t.done).length/Math.max(tasks.length,1))*100)}٪</span></div><div className="summary-caption">آرام پیش برو،<br/>داری عالی انجامش می‌دی ✨</div></section>
@@ -177,8 +210,8 @@ export default function App() {
       {focusSettingsOpen&&<div className="focus-settings-backdrop" role="presentation" onClick={()=>setFocusSettingsOpen(false)}><motion.form className="focus-settings-dialog" dir="rtl" role="dialog" aria-modal="true" aria-labelledby="focus-settings-title" initial={{opacity:0,scale:.94,y:10}} animate={{opacity:1,scale:1,y:0}} exit={{opacity:0,scale:.94,y:10}} onClick={event=>event.stopPropagation()} onSubmit={saveFocusDuration}><button type="button" className="focus-settings-close" onClick={()=>setFocusSettingsOpen(false)} aria-label="بستن تنظیمات"><X size={18}/></button><span className="focus-settings-icon"><Clock3 size={21}/></span><h2 id="focus-settings-title">زمان تمرکز خودت را انتخاب کن</h2><p>بین ۱ تا ۲۴۰ دقیقه</p><label>دقیقه<input autoFocus type="number" inputMode="numeric" min="1" max="240" step="1" value={focusDraftMinutes} onChange={event=>setFocusDraftMinutes(event.target.value)} aria-label="مدت زمان تمرکز به دقیقه"/></label><button className="focus-settings-save" type="submit">ثبت زمان <Sparkles size={15}/></button></motion.form></div>}
       <section className="streak-card"><div className="streak-glow"/><div className="streak-top"><div className="streak-icon"><Flame size={21} fill="currentColor"/></div><span className="streak-label">رکورد روزهای پیوسته</span><Trophy className="streak-trophy" size={20}/></div><div className="streak-count"><strong>{achievements.stats.streak}</strong><span>روز پیوسته</span><Flame className="streak-emoji" size={19} aria-hidden="true"/></div><p>هر روز یک قدم برداشتی؛ چه خوب که ادامه می‌دهی.</p><div className="streak-days" dir="rtl">{tehranCalendar.week.map(({label,weekday,dateKey,isToday})=>{const checked=!isToday&&achievements.data.logins.includes(dateKey);return <div className={`streak-day ${isToday?'streak-today':''} ${checked?'streak-done':''}`} key={dateKey} aria-label={`${weekday}${isToday?'، امروز':''}${checked?'، ورود ثبت شده':''}`}><span>{label}</span><i>{isToday?'✦':checked?'✓':''}</i></div>})}</div><div className="streak-footer"><span>{achievements.data.logins.length} روز ورود ثبت شده</span><span>ادامه بده! <span aria-hidden="true">✨</span></span></div></section>
       <form className="quick-add-wrap" onSubmit={addTask}><div className="quick-add"><Sparkles size={19}/><input ref={quickAddInputRef} value={draft} onChange={e=>setDraft(e.target.value)} placeholder="یک کار جدید اضافه کن..." aria-label="کار جدید"/><button aria-label="افزودن کار"><Plus/></button></div><div className="task-options"><label><Flag size={13}/><select value={draftPriority} onChange={e=>setDraftPriority(e.target.value)} aria-label="اولویت"><option value="normal">عادی</option><option value="high">مهم</option></select></label><label><Clock3 size={13}/><select value={draftEstimate} onChange={e=>setDraftEstimate(e.target.value)} aria-label="زمان تخمینی"><option value="10">۱۰ دقیقه</option><option value="25">۲۵ دقیقه</option><option value="45">۴۵ دقیقه</option><option value="60">۶۰ دقیقه</option></select></label><label><RotateCcw size={13}/><select value={draftRepeat} onChange={e=>setDraftRepeat(e.target.value)} aria-label="تکرار">{REPEAT_OPTIONS.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select></label><label><Bell size={13}/><select value={draftReminder} onChange={e=>{setDraftReminder(e.target.value);if(e.target.value!=='none')requestNotificationPermission()}} aria-label="یادآوری"><option value="none">بدون یادآوری</option><option value="hour">۱ ساعت بعد</option><option value="tonight">امشب ساعت ۲۱</option><option value="tomorrow">فردا ساعت ۹</option></select></label><label className="tags-input"><Tag size={13}/><input value={draftTags} onChange={e=>setDraftTags(e.target.value)} placeholder="برچسب‌ها: کار، شخصی…" aria-label="برچسب‌های کار"/></label></div>{draftRepeat!=='none'&&<small className="series-note">با تکمیل هر کار، نمونهٔ بعدی‌اش ساخته می‌شود؛ ویرایش، کل سری را تغییر می‌دهد.</small>}{draftRepeat==='weekdays'&&<div className="weekday-picker" role="group" aria-label="روزهای تکرار">{PERSIAN_WEEKDAYS.map((day,i)=><button type="button" key={day} className={draftRepeatDays.includes(i)?'picked':''} aria-pressed={draftRepeatDays.includes(i)} aria-label={day} onClick={()=>setDraftRepeatDays(current=>current.includes(i)?current.filter(d=>d!==i):[...current,i].sort())}>{day.slice(0,1)}</button>)}<small>{draftRepeatDays.length?draftRepeatDays.map(d=>PERSIAN_WEEKDAYS[d]).join('، '):'روزهای تکرار رو انتخاب کن'}</small></div>}</form>
-      {dueReminders.length>0&&<section className="reminder-banner" role="status"><h3><BellRing size={15}/> یادآوری‌هایت ☾</h3>{dueReminders.map(r=><div className="reminder-item" key={r.id}><b>{r.title}{r.missed?' (از دست رفته)':''}</b><button onClick={()=>snoozeReminder(r.id,10)}>۱۰ دقیقه بعد</button><button onClick={()=>snoozeReminder(r.id,60)}>۱ ساعت بعد</button><button onClick={()=>dismissReminder(r.id)}>فهمیدم</button></div>)}<small>یادآوری‌ها وقتی برنامه باز یا روی گوشی نصب شده باشد بهترین کار را می‌کنند.</small></section>}
-      {tasks.some(t=>!t.done&&t.reminderAt&&new Date(t.reminderAt)>new Date())&&<section className="reminder-center"><h3><Bell size={15}/> مرکز یادآوری <span className="reminder-badge">{tasks.filter(t=>!t.done&&t.reminderAt&&new Date(t.reminderAt)>new Date()).length}</span></h3>{tasks.filter(t=>!t.done&&t.reminderAt&&new Date(t.reminderAt)>new Date()).sort((a,b)=>new Date(a.reminderAt)-new Date(b.reminderAt)).slice(0,5).map(t=><div className="reminder-item" key={t.id}><b>{t.title}</b><span className="reminder-chip"><Bell size={11}/>{formatReminder(t.reminderAt)}</span><button onClick={()=>snoozeReminder(t.id,60)}>۱ ساعت عقب‌تر</button><button onClick={()=>dismissReminder(t.id)}>لغو</button></div>)}<small>یادآوری دقیق وقتی برنامه بسته است بدون سرور ممکن نیست؛ این مرکز و اعلان داخل برنامه، وقتی برنامه باز یا نصب‌شده باشد کار می‌کنند.</small></section>}
+      {dueReminders.length>0&&<section className="reminder-banner" role="status"><h3><BellRing size={15}/> یادآوری‌هایت ☾</h3>{dueReminders.map(r=><div className="reminder-item" key={r.id}><b>{r.title}{r.missed?' (از دست رفته)':''}</b><button onClick={()=>snoozeReminder(r.id,10,r.kind)}>۱۰ دقیقه بعد</button><button onClick={()=>snoozeReminder(r.id,60,r.kind)}>۱ ساعت بعد</button><button onClick={()=>dismissReminder(r.id,r.kind)}>فهمیدم</button></div>)}<small>یادآوری‌ها وقتی برنامه باز یا روی گوشی نصب شده باشد بهترین کار را می‌کنند.</small></section>}
+      {(()=>{const upcomingReminders=[...tasks.filter(t=>!t.done&&t.reminderAt&&new Date(t.reminderAt)>new Date()).map(t=>({id:t.id,title:t.title,reminderAt:t.reminderAt})),...events.filter(e=>e.reminderAt&&new Date(e.reminderAt)>new Date()).map(e=>({id:e.id,kind:'event',title:`رویداد: ${e.title}`,reminderAt:e.reminderAt}))].sort((a,b)=>new Date(a.reminderAt)-new Date(b.reminderAt));return upcomingReminders.length>0&&<section className="reminder-center"><h3><Bell size={15}/> مرکز یادآوری <span className="reminder-badge">{upcomingReminders.length}</span></h3>{upcomingReminders.slice(0,5).map(r=><div className="reminder-item" key={`${r.kind||'task'}-${r.id}`}><b>{r.title}</b><span className="reminder-chip"><Bell size={11}/>{formatReminder(r.reminderAt)}</span><button onClick={()=>snoozeReminder(r.id,60,r.kind)}>۱ ساعت عقب‌تر</button><button onClick={()=>dismissReminder(r.id,r.kind)}>لغو</button></div>)}<small>یادآوری دقیق وقتی برنامه بسته است بدون سرور ممکن نیست؛ این مرکز و اعلان داخل برنامه، وقتی برنامه باز یا نصب‌شده باشد کار می‌کنند.</small></section>})()}
       <div className="task-heading"><div><h2>فهرست کارها</h2><span>{tasks.length} کار برای خودت</span></div><button className="more">•••</button></div>
       <label className="task-search"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="جست‌وجو در کارها..." aria-label="جست‌وجو در کارها"/>{search&&<button type="button" onClick={()=>setSearch('')} aria-label="پاک کردن جست‌وجو"><X size={15}/></button>}</label>
       <div className="filters">{['همه','امروز','مهم','عقب‌افتاده'].map(f=><button key={f} onClick={()=>setFilter(f)} className={filter===f?'active':''}>{f==='مهم'&&<Star size={14}/>} {f}</button>)}</div>

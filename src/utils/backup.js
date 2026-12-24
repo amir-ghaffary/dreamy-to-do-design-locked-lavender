@@ -2,6 +2,7 @@
 // Music files live in IndexedDB and are intentionally not included.
 export const BACKUP_KEYS = [
   'dreamy_tasks',
+  'dreamy_events',
   'dreamy_user_profile',
   'dreamy_theme',
   'dreamy_achievements',
@@ -34,7 +35,10 @@ export function validateBackup(parsed) {
   if (!keys.length) return { ok: false, error: 'در این فایل داده‌ای برای بازیابی پیدا نشد.' }
   const tasks = parsed.data.dreamy_tasks?.data
   if (tasks !== undefined && !Array.isArray(tasks)) return { ok: false, error: 'فهرست کارهای فایل پشتیبان سالم نیست.' }
-  return { ok: true, keys, taskCount: Array.isArray(tasks) ? tasks.length : 0, exportedAt: parsed.exportedAt || null }
+  // Older backups have no events key at all; that must still import fine.
+  const events = parsed.data.dreamy_events?.data
+  if (events !== undefined && !Array.isArray(events)) return { ok: false, error: 'فهرست رویدادهای فایل پشتیبان سالم نیست.' }
+  return { ok: true, keys, taskCount: Array.isArray(tasks) ? tasks.length : 0, eventCount: Array.isArray(events) ? events.length : 0, exportedAt: parsed.exportedAt || null }
 }
 
 const unwrap = entry => (entry && typeof entry === 'object' && 'data' in entry ? entry.data : entry)
