@@ -106,3 +106,41 @@
 .event-submit{flex:2;min-height:52px;display:flex;align-items:center;justify-content:center;gap:7px;border:0;border-radius:14px;background:linear-gradient(110deg,var(--lavender),var(--pink));color:var(--midnight);font-family:var(--font);font-size:13px;font-weight:700;cursor:pointer}
 .event-submit:disabled{opacity:.45}
 @media(max-width:700px){.upcoming-events{padding:15px}.event-item{flex-wrap:wrap}.event-confirm{margin-inline-start:auto}}
+
+/* Mobile responsive fixes (audited at 320/360/390/412px with seeded data).
+   Root bug: single-column grids without an explicit column size to the widest
+   item's min-content, so a task card with several tag chips stretched the
+   whole page past the viewport (676px layout on a 412px phone), pushing the
+   bottom nav, FAB and full-screen overlays off-screen. Pin those grids to
+   minmax(0,1fr) and let chip rows wrap instead. */
+.task-list,.mission-sections,.mission-sections>section,.tracker-layout,.settings-page,.backup-actions,.music-add-form,.event-form,.drawer-nav{grid-template-columns:minmax(0,1fr)}
+.task-meta{flex-wrap:wrap;row-gap:5px}
+.task-copy>b,.reminder-item b,.event-copy b,.agenda-task>span{overflow-wrap:anywhere}
+@media(max-width:700px){
+  html,body{overflow-x:clip}
+  body{min-width:0}
+  .shell{padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+  .fab{bottom:calc(94px + env(safe-area-inset-bottom))}
+  /* Tap targets that were well under ~40px on the phone */
+  .check{min-width:36px;min-height:36px}
+  .filters button{padding:10px 14px}
+  .tag-filter-row button{padding:8px 12px}
+  .task-tag-chip{padding:4px 9px}
+  .reminder-item button{padding:8px 11px;font-size:10px}
+  .calendar-monthbar button{width:40px;height:40px}
+  .calendar-day{width:min(38px,100%);height:38px}
+  .event-actions button{width:38px;height:38px}
+  .music-controls button{width:36px;height:38px}
+  .music-controls .music-play{width:42px;height:42px}
+  .music-library-actions button{min-height:38px}
+  .music-library-actions button:last-child{width:38px}
+  .music-library-actions button:first-child{width:38px}
+  .playlist-delete{width:38px;height:38px}
+  /* Form text that rendered at 9-11px, too small to read comfortably */
+  .task-options select{font-size:11px}
+  .task-search input{font-size:12px}
+  .settings-card input{font-size:12px}
+}
+/* Tag/reminder chips sit on the light task card, so lilac text was nearly
+   unreadable there; use the same dark plum as the original .tag chip. */
+.task-meta .task-tag-chip,.task-meta .reminder-chip{color:#5b4670;color:hsl(from #5b4670 calc(h + var(--hue-shift)) s l)}
