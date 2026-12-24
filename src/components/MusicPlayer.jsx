@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { motion } from 'framer-motion'
 import { ChevronDown, ChevronUp, FileMusic, ListMusic, LoaderCircle, Music2, Pause, Play, Plus, Repeat2, Shuffle, SkipBack, SkipForward, Trash2, Upload, Volume2, X, ArrowRight } from 'lucide-react'
 import { blobToDataUrl, readAudioMetadata } from '../utils/audioMetadata.js'
@@ -142,7 +143,8 @@ export default function MusicPlayer({ addRequested, onAddHandled }) {
     <div className="music-library-actions"><button onClick={()=>setPlaylistOpen(value=>!value)} aria-expanded={playlistOpen}><ListMusic size={17}/><span>فهرست</span>{playlistOpen?<ChevronUp size={14}/>:<ChevronDown size={14}/>}</button><button onClick={()=>setAddOpen(true)} aria-label="اضافه کردن آهنگ"><Plus size={18}/></button></div>
     {error && <p className="music-error">{error}</p>}
     {playlistOpen && <div className="music-playlist">{tracks.map((track, index) => <div className={`playlist-row ${index===trackIndex?'current':''}`} key={track.id}><button className="playlist-select" onClick={()=>playTrack(index)}><img src={track.cover || '/moonlit-sakura-rooftop.png'} alt=""/><span><b>{track.title}</b><small>{track.artist}</small></span>{index===trackIndex && <span className="playing-dot">●</span>}</button>{!track.builtIn && <button className={`playlist-delete ${removing===track.id?'confirm':''}`} onClick={()=>deleteTrack(track)} aria-label={removing===track.id?'تأیید حذف آهنگ':'حذف آهنگ'}>{removing===track.id ? <span>تأیید</span> : <Trash2 size={15}/>}</button>}</div>)}</div>}
-    {addOpen && <motion.div className="music-add-page" dir="rtl" role="dialog" aria-modal="true" aria-label="اضافه کردن آهنگ" initial={{opacity:0,y:24}} animate={{opacity:1,y:0}} transition={{duration:.22,ease:'easeOut'}}>
+    {/* Portal to <body>: the player card's backdrop-filter/overflow would otherwise trap and clip this fixed full-screen page inside the card. */}
+    {addOpen && createPortal(<motion.div className="music-add-page" dir="rtl" role="dialog" aria-modal="true" aria-label="اضافه کردن آهنگ" initial={{opacity:0,y:24}} animate={{opacity:1,y:0}} transition={{duration:.22,ease:'easeOut'}}>
       <header className="music-add-head"><button type="button" className="music-add-back" onClick={()=>setAddOpen(false)} aria-label="بازگشت"><ArrowRight size={20}/></button><div><h2>اضافه کردن آهنگ</h2><p>آهنگ مورد علاقه‌ات را به فضای آرام خود اضافه کن.</p></div><span className="music-add-icon"><Music2 size={22}/></span></header>
       <form className="music-add-form" onSubmit={addTrack}>
         <label className="music-add-file"><input type="file" accept="audio/mpeg,audio/wav,audio/mp4,audio/ogg,audio/aac,.mp3,.wav,.m4a,.ogg,.aac" onChange={event=>chooseFile(event.target.files?.[0])}/><Upload size={26}/><b>{newFile ? newFile.name : 'انتخاب فایل آهنگ'}</b><small>{newFile ? 'برای تغییر فایل، دوباره لمس کن' : 'MP3، WAV، M4A یا OGG از گوشی‌ات'}</small></label>
@@ -152,6 +154,6 @@ export default function MusicPlayer({ addRequested, onAddHandled }) {
         {error && <p className="music-error">{error}</p>}
         <div className="music-add-actions"><button type="button" className="music-add-cancel" onClick={()=>setAddOpen(false)}>لغو</button><button type="submit" className="music-add-submit" disabled={saving || !newFile}>{saving?<LoaderCircle className="spin" size={17}/>:<Plus size={17}/>}افزودن به پلیر</button></div>
       </form>
-    </motion.div>}
+    </motion.div>, document.body)}
   </section>
 }

@@ -34,7 +34,7 @@
 .reminder-center small{display:block;margin-top:8px;color:var(--muted);font-size:9px;line-height:1.8}
 
 /* Full-screen add-music page (replaces the nested modal box) */
-.music-add-page{position:fixed;inset:0;z-index:60;overflow-y:auto;background:linear-gradient(180deg,color-mix(in srgb,var(--midnight) 88%,transparent),var(--midnight) 55%),var(--bg-image) center/cover;padding:calc(16px + env(safe-area-inset-top)) 18px calc(22px + env(safe-area-inset-bottom));color:var(--text)}
+.music-add-page{position:fixed;inset:0;height:100dvh;z-index:60;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:linear-gradient(180deg,color-mix(in srgb,var(--midnight) 88%,transparent),var(--midnight) 55%),var(--bg-image) center/cover;padding:calc(16px + env(safe-area-inset-top)) 18px calc(22px + env(safe-area-inset-bottom));color:var(--text)}
 .music-add-head{display:flex;align-items:center;gap:12px;max-width:520px;margin:0 auto}
 .music-add-head h2{margin:0;font-size:19px}
 .music-add-head p{margin:4px 0 0;color:var(--muted);font-size:11px;line-height:1.8}
