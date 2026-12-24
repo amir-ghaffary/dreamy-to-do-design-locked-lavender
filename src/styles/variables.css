@@ -9,6 +9,7 @@
   font-family:'Vazirmatn',Tahoma,sans-serif;
   color-scheme:dark;
   --hue-shift:0;
+  --bg-image:url('/moonlit-sakura-rooftop.png');
   --midnight:#171329;
   --night:#211a39;
   --lavender:#c7a0f4;
@@ -23,6 +24,7 @@
 
 /* آبی آسمانی — sky blue */
 :root[data-theme="sky"]{
+  --bg-image:url('/bg-sky.svg');
   --hue-shift:-65;
   --midnight:#132729;
   --night:#1a3539;
@@ -37,6 +39,7 @@
 
 /* سبز نعنایی — mint */
 :root[data-theme="mint"]{
+  --bg-image:url('/bg-mint.svg');
   --hue-shift:-115;
   --midnight:#132919;
   --night:#1a3924;
@@ -51,6 +54,7 @@
 
 /* غروب هلویی — sunset peach */
 :root[data-theme="sunset"]{
+  --bg-image:url('/bg-sunset.svg');
   --hue-shift:95;
   --midnight:#291318;
   --night:#391a20;
@@ -65,6 +69,7 @@
 
 /* رز صورتی — rose */
 :root[data-theme="rose"]{
+  --bg-image:url('/bg-rose.svg');
   --hue-shift:45;
   --midnight:#281329;
   --night:#381a39;
