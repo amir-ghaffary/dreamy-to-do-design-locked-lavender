@@ -1,9 +1,22 @@
 <!doctype html>
-<html lang="fa" dir="rtl">
+<html lang="fa" dir="rtl" data-theme="lavender">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#171329" />
+    <script>
+      // Apply the saved color theme before first paint to avoid a flash.
+      // Stored with writeStore() as {version:1,data:'<theme-id>'}.
+      try {
+        var themeColors = { lavender: '#171329', sky: '#132729', mint: '#132919', sunset: '#291318', rose: '#281329' }
+        var savedTheme = JSON.parse(localStorage.getItem('dreamy_theme'))
+        var themeId = savedTheme && savedTheme.data
+        if (themeColors[themeId]) {
+          document.documentElement.dataset.theme = themeId
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', themeColors[themeId])
+        }
+      } catch (e) {}
+    </script>
     <meta name="application-name" content="Dreamy To-Do" />
     <meta name="description" content="فضایی آرام برای برنامه‌ریزی روزانه" />
     <meta name="mobile-web-app-capable" content="yes" />
