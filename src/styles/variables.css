@@ -19,6 +19,8 @@
   --line:rgba(212,174,255,.18);
   --panel:rgba(42,34,67,.78);
   --text:#f8f0ff;
+  --event:#ffc66e; /* calendar-event gold: semantic, stays put across themes */
+  --event-ink:#3a2a12;
   --font:'Vazirmatn',Tahoma,sans-serif;
 }
 
