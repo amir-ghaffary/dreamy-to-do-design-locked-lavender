@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import moment from 'jalali-moment'
 import Calendar from './pages/Calendar.jsx'
-import { House, CalendarDays, Settings, Plus, Sparkles, Menu, Circle, CircleCheck, Clock3, Star, X, Flame, Trophy, ChevronLeft, Clock, Maximize2, Minimize2, Trash2, Search, RotateCcw, Play, Pause, TimerReset, Flag, SlidersHorizontal, Music2 } from 'lucide-react'
+import { House, CalendarDays, Settings, Plus, Sparkles, Menu, Circle, CircleCheck, Clock3, Star, X, Flame, Trophy, ChevronLeft, Clock, Maximize2, Minimize2, Trash2, Search, RotateCcw, Play, Pause, TimerReset, Flag, SlidersHorizontal, Music2, Bell, BellRing, Tag } from 'lucide-react'
 import Achievements from './pages/Achievements.jsx'
 import MusicPlayer from './components/MusicPlayer.jsx'
 import { useAchievements } from './hooks/useAchievements.js'
@@ -11,15 +11,32 @@ import SettingsPage from './pages/Settings.jsx'
 import { useUserProfile } from './hooks/useUserProfile.js'
 import { usePwaInstall } from './hooks/usePwaInstall.js'
 import { tehranCalendarInfo } from './utils/storageUtils.js'
+import { normalizeTask, nextOccurrence, parseTags, reminderTimeFor, formatReminder, taskMatchesSearch, PERSIAN_WEEKDAYS, REPEAT_OPTIONS, REPEAT_LABELS } from './utils/taskUtils.js'
 
 const nav = [{ label: 'خانه', Icon: House }, { label: 'تقویم', Icon: CalendarDays }, { label: 'دستاوردها', Icon: Trophy }, { label: 'تنظیمات', Icon: Settings }]
 
 export default function App() {
-  const [tasks, setTasks] = useState(() => readStore('dreamy_tasks', []).map((task,index)=>({...task,id:task.id||`legacy-${index}-${task.createdAt||task.title}`})))
+  const [tasks, setTasks] = useState(() => {
+    const stored = readStore('dreamy_tasks', [])
+    // Versioned migration (v1 -> v1+tags/reminders/repeatDays): keep a
+    // pre-migration copy before the first write in the new shape.
+    try {
+      if (Array.isArray(stored) && stored.some(t => !('tags' in t) || !('reminderAt' in t)) && !localStorage.getItem('dreamy_pre_migration_backup')) {
+        localStorage.setItem('dreamy_pre_migration_backup', JSON.stringify({ version: 1, migratedAt: new Date().toISOString(), data: stored }))
+      }
+    } catch {}
+    return (Array.isArray(stored) ? stored : []).map((task,index)=>normalizeTask(task,index))
+  })
   const [draft, setDraft] = useState('')
   const [draftPriority, setDraftPriority] = useState('normal')
   const [draftEstimate, setDraftEstimate] = useState('25')
   const [draftRepeat, setDraftRepeat] = useState('none')
+  const [draftRepeatDays, setDraftRepeatDays] = useState([])
+  const [draftTags, setDraftTags] = useState('')
+  const [draftReminder, setDraftReminder] = useState('none')
+  const [tagFilter, setTagFilter] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
+  const [dueReminders, setDueReminders] = useState([])
   const [filter, setFilter] = useState('همه')
   const [search, setSearch] = useState('')
   const [focusSeconds, setFocusSeconds] = useState(() => readStore('dreamy_focus_seconds', 25 * 60))
@@ -42,7 +59,45 @@ export default function App() {
   const fullscreenPending=useRef(false)
   const fullscreenSupported=Boolean(document.fullscreenEnabled&&document.documentElement.requestFullscreen)
   const [fullscreenMessage,setFullscreenMessage]=useState('')
-  useEffect(() => { writeStore('dreamy_tasks', tasks) }, [tasks])
+  useEffect(() => { const t = window.setTimeout(() => writeStore('dreamy_tasks', tasks), 250); return () => window.clearTimeout(t) }, [tasks])
+  useEffect(() => {
+    // App badge = reminders still ahead today (installed PWA, where supported).
+    try {
+      const endOfDay = new Date(); endOfDay.setHours(23, 59, 59, 999)
+      const count = tasks.filter(t => !t.done && t.reminderAt && new Date(t.reminderAt) <= endOfDay).length
+      if (count > 0) navigator.setAppBadge?.(count); else navigator.clearAppBadge?.()
+    } catch {}
+  }, [tasks])
+  useEffect(() => { const t = window.setTimeout(() => setDebouncedSearch(search), 200); return () => window.clearTimeout(t) }, [search])
+  // Gentle reminder scheduler: checks while the app is open / on return.
+  useEffect(() => {
+    const check = () => {
+      const now = Date.now()
+      setTasks(current => {
+        const due = current.filter(t => !t.done && t.reminderAt && !t.reminderNotifiedAt && new Date(t.reminderAt).getTime() <= now)
+        if (!due.length) return current
+        setDueReminders(prev => [...prev.filter(r => !due.some(d => d.id === r.id)), ...due.map(t => ({ id: t.id, title: t.title, reminderAt: t.reminderAt, missed: now - new Date(t.reminderAt).getTime() > 5 * 60 * 1000 }))])
+        if ('Notification' in window && Notification.permission === 'granted') {
+          due.forEach(t => { try { new Notification('یادآوری آرام Dreamy ☾', { body: t.title, icon: '/icons/icon-192.png', tag: `dreamy-${t.id}` }) } catch {} })
+        }
+        return current.map(t => due.some(d => d.id === t.id) ? { ...t, reminderNotifiedAt: new Date(now).toISOString() } : t)
+      })
+    }
+    check()
+    const timer = window.setInterval(check, 20000)
+    const onVisible = () => { if (document.visibilityState === 'visible') check() }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', onVisible) }
+  }, [])
+  const requestNotificationPermission = () => { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {}) }
+  const snoozeReminder = (id, minutes) => {
+    setTasks(current => current.map(t => t.id === id ? { ...t, reminderAt: new Date(Date.now() + minutes * 60000).toISOString(), reminderNotifiedAt: null } : t))
+    setDueReminders(prev => prev.filter(r => r.id !== id))
+  }
+  const dismissReminder = (id) => {
+    setTasks(current => current.map(t => t.id === id ? { ...t, reminderAt: null, reminderNotifiedAt: null } : t))
+    setDueReminders(prev => prev.filter(r => r.id !== id))
+  }
   useEffect(() => { writeStore('dreamy_focus_seconds', focusSeconds) }, [focusSeconds])
   useEffect(() => { writeStore('dreamy_focus_duration', focusDuration) }, [focusDuration])
   useEffect(() => { writeStore('dreamy_focus_sessions', focusSessions) }, [focusSessions])
@@ -78,20 +133,23 @@ export default function App() {
     window.addEventListener('keydown', closeOnEscape)
     return () => window.removeEventListener('keydown', closeOnEscape)
   }, [])
-  const addTask = (e) => { e.preventDefault(); if (!draft.trim()) return; setTasks(current=>[...current, { id:globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random()}`, title: draft.trim(), tag: 'امروز', done: false, priority: draftPriority === 'high', estimate: Number(draftEstimate), repeat: draftRepeat }]); setDraft('') }
+  const addTask = (e) => { e.preventDefault(); if (!draft.trim()) return; if (draftRepeat === 'weekdays' && !draftRepeatDays.length) return; const reminderAt = reminderTimeFor(draftReminder); if (reminderAt) requestNotificationPermission(); setTasks(current=>[...current, normalizeTask({ id:globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random()}`, title: draft.trim(), tag: 'امروز', done: false, priority: draftPriority === 'high', estimate: Number(draftEstimate), repeat: draftRepeat, repeatDays: draftRepeatDays, tags: parseTags(draftTags), reminderAt })]); setDraft(''); setDraftTags(''); setDraftReminder('none') }
   const toggle = (id) => setTasks(current=>{
     const task=current.find(item=>item.id===id)
     if(!task) return current
     const next=current.map(item=>item.id===id?{...item,done:!item.done}:item)
     if(task.done || task.repeat==='none') return next
-    const days=task.repeat==='daily'?1:7
-    const dueDate=moment().locale('fa').add(days,'day').format('jYYYY-jM-jD')
-    return [...next,{...task,id:globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random()}`,done:false,dueDate,tag:task.repeat==='daily'?'فردا':'هفتهٔ بعد'}]
+    const occurrence=nextOccurrence(task)
+    if(!occurrence) return next
+    const reminderAt=task.reminderAt&&task.dueDate?new Date(new Date(task.reminderAt).getTime()+(moment(occurrence.dueDate,'jYYYY-jM-jD').diff(moment(task.dueDate,'jYYYY-jM-jD'),'day')*86400000)).toISOString():task.reminderAt&&new Date(task.reminderAt)>new Date()?task.reminderAt:null
+    return [...next,{...task,id:globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random()}`,done:false,dueDate:occurrence.dueDate,tag:occurrence.tag,reminderAt,reminderNotifiedAt:null}]
   })
   const shown = tasks.filter(t => {
     const matchesFilter = filter==='همه' || (filter==='امروز' && (t.tag==='امروز'||!t.dueDate)) || (filter==='مهم'&&t.priority) || (filter==='عقب‌افتاده'&&t.dueDate&&moment(t.dueDate,'jYYYY-jM-jD').isBefore(moment().locale('fa').startOf('day')))
-    return matchesFilter && t.title.toLocaleLowerCase('fa').includes(search.trim().toLocaleLowerCase('fa'))
+    const matchesTag = !tagFilter || (t.tags||[]).includes(tagFilter)
+    return matchesFilter && matchesTag && taskMatchesSearch(t, debouncedSearch)
   })
+  const allTags = [...new Set(tasks.flatMap(t => t.tags || []))]
   const focusMinutes = String(Math.floor(focusSeconds / 60)).padStart(2,'0')
   const focusRemainder = String(focusSeconds % 60).padStart(2,'0')
   const openFocusSettings = () => { setFocusRunning(false); setFocusDraftMinutes(String(Math.max(1, Math.ceil(focusSeconds / 60)))); setFocusSettingsOpen(true) }
@@ -118,11 +176,14 @@ export default function App() {
       </section>
       {focusSettingsOpen&&<div className="focus-settings-backdrop" role="presentation" onClick={()=>setFocusSettingsOpen(false)}><motion.form className="focus-settings-dialog" dir="rtl" role="dialog" aria-modal="true" aria-labelledby="focus-settings-title" initial={{opacity:0,scale:.94,y:10}} animate={{opacity:1,scale:1,y:0}} exit={{opacity:0,scale:.94,y:10}} onClick={event=>event.stopPropagation()} onSubmit={saveFocusDuration}><button type="button" className="focus-settings-close" onClick={()=>setFocusSettingsOpen(false)} aria-label="بستن تنظیمات"><X size={18}/></button><span className="focus-settings-icon"><Clock3 size={21}/></span><h2 id="focus-settings-title">زمان تمرکز خودت را انتخاب کن</h2><p>بین ۱ تا ۲۴۰ دقیقه</p><label>دقیقه<input autoFocus type="number" inputMode="numeric" min="1" max="240" step="1" value={focusDraftMinutes} onChange={event=>setFocusDraftMinutes(event.target.value)} aria-label="مدت زمان تمرکز به دقیقه"/></label><button className="focus-settings-save" type="submit">ثبت زمان <Sparkles size={15}/></button></motion.form></div>}
       <section className="streak-card"><div className="streak-glow"/><div className="streak-top"><div className="streak-icon"><Flame size={21} fill="currentColor"/></div><span className="streak-label">رکورد روزهای پیوسته</span><Trophy className="streak-trophy" size={20}/></div><div className="streak-count"><strong>{achievements.stats.streak}</strong><span>روز پیوسته</span><Flame className="streak-emoji" size={19} aria-hidden="true"/></div><p>هر روز یک قدم برداشتی؛ چه خوب که ادامه می‌دهی.</p><div className="streak-days" dir="rtl">{tehranCalendar.week.map(({label,weekday,dateKey,isToday})=>{const checked=!isToday&&achievements.data.logins.includes(dateKey);return <div className={`streak-day ${isToday?'streak-today':''} ${checked?'streak-done':''}`} key={dateKey} aria-label={`${weekday}${isToday?'، امروز':''}${checked?'، ورود ثبت شده':''}`}><span>{label}</span><i>{isToday?'✦':checked?'✓':''}</i></div>})}</div><div className="streak-footer"><span>{achievements.data.logins.length} روز ورود ثبت شده</span><span>ادامه بده! <span aria-hidden="true">✨</span></span></div></section>
-      <form className="quick-add-wrap" onSubmit={addTask}><div className="quick-add"><Sparkles size={19}/><input ref={quickAddInputRef} value={draft} onChange={e=>setDraft(e.target.value)} placeholder="یک کار جدید اضافه کن..." aria-label="کار جدید"/><button aria-label="افزودن کار"><Plus/></button></div><div className="task-options"><label><Flag size={13}/><select value={draftPriority} onChange={e=>setDraftPriority(e.target.value)} aria-label="اولویت"><option value="normal">عادی</option><option value="high">مهم</option></select></label><label><Clock3 size={13}/><select value={draftEstimate} onChange={e=>setDraftEstimate(e.target.value)} aria-label="زمان تخمینی"><option value="10">۱۰ دقیقه</option><option value="25">۲۵ دقیقه</option><option value="45">۴۵ دقیقه</option><option value="60">۶۰ دقیقه</option></select></label><label><RotateCcw size={13}/><select value={draftRepeat} onChange={e=>setDraftRepeat(e.target.value)} aria-label="تکرار"><option value="none">بدون تکرار</option><option value="daily">روزانه</option><option value="weekly">هفتگی</option></select></label></div></form>
+      <form className="quick-add-wrap" onSubmit={addTask}><div className="quick-add"><Sparkles size={19}/><input ref={quickAddInputRef} value={draft} onChange={e=>setDraft(e.target.value)} placeholder="یک کار جدید اضافه کن..." aria-label="کار جدید"/><button aria-label="افزودن کار"><Plus/></button></div><div className="task-options"><label><Flag size={13}/><select value={draftPriority} onChange={e=>setDraftPriority(e.target.value)} aria-label="اولویت"><option value="normal">عادی</option><option value="high">مهم</option></select></label><label><Clock3 size={13}/><select value={draftEstimate} onChange={e=>setDraftEstimate(e.target.value)} aria-label="زمان تخمینی"><option value="10">۱۰ دقیقه</option><option value="25">۲۵ دقیقه</option><option value="45">۴۵ دقیقه</option><option value="60">۶۰ دقیقه</option></select></label><label><RotateCcw size={13}/><select value={draftRepeat} onChange={e=>setDraftRepeat(e.target.value)} aria-label="تکرار">{REPEAT_OPTIONS.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select></label><label><Bell size={13}/><select value={draftReminder} onChange={e=>{setDraftReminder(e.target.value);if(e.target.value!=='none')requestNotificationPermission()}} aria-label="یادآوری"><option value="none">بدون یادآوری</option><option value="hour">۱ ساعت بعد</option><option value="tonight">امشب ساعت ۲۱</option><option value="tomorrow">فردا ساعت ۹</option></select></label><label className="tags-input"><Tag size={13}/><input value={draftTags} onChange={e=>setDraftTags(e.target.value)} placeholder="برچسب‌ها: کار، شخصی…" aria-label="برچسب‌های کار"/></label></div>{draftRepeat!=='none'&&<small className="series-note">با تکمیل هر کار، نمونهٔ بعدی‌اش ساخته می‌شود؛ ویرایش، کل سری را تغییر می‌دهد.</small>}{draftRepeat==='weekdays'&&<div className="weekday-picker" role="group" aria-label="روزهای تکرار">{PERSIAN_WEEKDAYS.map((day,i)=><button type="button" key={day} className={draftRepeatDays.includes(i)?'picked':''} aria-pressed={draftRepeatDays.includes(i)} aria-label={day} onClick={()=>setDraftRepeatDays(current=>current.includes(i)?current.filter(d=>d!==i):[...current,i].sort())}>{day.slice(0,1)}</button>)}<small>{draftRepeatDays.length?draftRepeatDays.map(d=>PERSIAN_WEEKDAYS[d]).join('، '):'روزهای تکرار رو انتخاب کن'}</small></div>}</form>
+      {dueReminders.length>0&&<section className="reminder-banner" role="status"><h3><BellRing size={15}/> یادآوری‌هایت ☾</h3>{dueReminders.map(r=><div className="reminder-item" key={r.id}><b>{r.title}{r.missed?' (از دست رفته)':''}</b><button onClick={()=>snoozeReminder(r.id,10)}>۱۰ دقیقه بعد</button><button onClick={()=>snoozeReminder(r.id,60)}>۱ ساعت بعد</button><button onClick={()=>dismissReminder(r.id)}>فهمیدم</button></div>)}<small>یادآوری‌ها وقتی برنامه باز یا روی گوشی نصب شده باشد بهترین کار را می‌کنند.</small></section>}
+      {tasks.some(t=>!t.done&&t.reminderAt&&new Date(t.reminderAt)>new Date())&&<section className="reminder-center"><h3><Bell size={15}/> مرکز یادآوری <span className="reminder-badge">{tasks.filter(t=>!t.done&&t.reminderAt&&new Date(t.reminderAt)>new Date()).length}</span></h3>{tasks.filter(t=>!t.done&&t.reminderAt&&new Date(t.reminderAt)>new Date()).sort((a,b)=>new Date(a.reminderAt)-new Date(b.reminderAt)).slice(0,5).map(t=><div className="reminder-item" key={t.id}><b>{t.title}</b><span className="reminder-chip"><Bell size={11}/>{formatReminder(t.reminderAt)}</span><button onClick={()=>snoozeReminder(t.id,60)}>۱ ساعت عقب‌تر</button><button onClick={()=>dismissReminder(t.id)}>لغو</button></div>)}<small>یادآوری دقیق وقتی برنامه بسته است بدون سرور ممکن نیست؛ این مرکز و اعلان داخل برنامه، وقتی برنامه باز یا نصب‌شده باشد کار می‌کنند.</small></section>}
       <div className="task-heading"><div><h2>فهرست کارها</h2><span>{tasks.length} کار برای خودت</span></div><button className="more">•••</button></div>
       <label className="task-search"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="جست‌وجو در کارها..." aria-label="جست‌وجو در کارها"/>{search&&<button type="button" onClick={()=>setSearch('')} aria-label="پاک کردن جست‌وجو"><X size={15}/></button>}</label>
       <div className="filters">{['همه','امروز','مهم','عقب‌افتاده'].map(f=><button key={f} onClick={()=>setFilter(f)} className={filter===f?'active':''}>{f==='مهم'&&<Star size={14}/>} {f}</button>)}</div>
-      <div className="task-list">{shown.length?shown.map((task,i)=><motion.article className={`task-card ${task.done?'completed':''}`} key={task.id||`${task.title}-${i}`} initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} transition={{delay:i*.06}}><button className="check" onClick={()=>toggle(task.id)} aria-label={task.done?'علامت‌گذاری به‌عنوان انجام‌نشده':'تکمیل کار'}>{task.done?<CircleCheck/>:<Circle/>}</button><div className="task-copy"><b>{task.title}</b><div className="task-meta"><span className={`tag ${task.tag==='امروز'?'pink':''}`}>{task.tag}</span>{task.estimate&&<span className="estimate"><Clock3 size={12}/>{task.estimate} دقیقه</span>}{task.repeat&&task.repeat!=='none'&&<RotateCcw size={13} className="repeat-icon"/>}{task.priority&&<Star size={14} className="priority"/>}</div></div><Clock3 className="task-clock" size={17}/><button className="task-delete" aria-label="حذف وظیفه" onClick={()=>setTasks(current=>current.filter(item=>item.id!==task.id))}><Trash2 size={15}/></button></motion.article>):<div className="task-empty">{tasks.length===0?'فهرستت هنوز خالیه؛ اولین وظیفه‌ات رو اضافه کن ✨':'در این فیلتر وظیفه‌ای پیدا نشد.'}</div>}</div>
+      {allTags.length>0&&<div className="tag-filter-row"><button className={!tagFilter?'active':''} onClick={()=>setTagFilter('')}>همهٔ برچسب‌ها</button>{allTags.map(tag=><button key={tag} className={tagFilter===tag?'active':''} onClick={()=>setTagFilter(tagFilter===tag?'':tag)}>#{tag}</button>)}</div>}
+      <div className="task-list">{shown.length?shown.map((task,i)=><motion.article className={`task-card ${task.done?'completed':''}`} key={task.id||`${task.title}-${i}`} initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} transition={{delay:i*.06}}><button className="check" onClick={()=>toggle(task.id)} aria-label={task.done?'علامت‌گذاری به‌عنوان انجام‌نشده':'تکمیل کار'}>{task.done?<CircleCheck/>:<Circle/>}</button><div className="task-copy"><b>{task.title}</b><div className="task-meta"><span className={`tag ${task.tag==='امروز'?'pink':''}`}>{task.tag}</span>{task.estimate&&<span className="estimate"><Clock3 size={12}/>{task.estimate} دقیقه</span>}{task.repeat&&task.repeat!=='none'&&<span className="estimate"><RotateCcw size={12}/>{task.repeat==='weekdays'?(task.repeatDays||[]).map(d=>PERSIAN_WEEKDAYS[d]).join('، '):REPEAT_LABELS[task.repeat]}</span>}{task.reminderAt&&!task.done&&<span className="reminder-chip"><Bell size={11}/>{formatReminder(task.reminderAt)}</span>}{(task.tags||[]).length>0&&<span className="task-tags">{task.tags.map(tag=><button type="button" key={tag} className="task-tag-chip" onClick={()=>setTagFilter(tag)}>#{tag}</button>)}</span>}{task.priority&&<Star size={14} className="priority"/>}</div></div><Clock3 className="task-clock" size={17}/><button className="task-delete" aria-label="حذف وظیفه" onClick={()=>setTasks(current=>current.filter(item=>item.id!==task.id))}><Trash2 size={15}/></button></motion.article>):<div className="task-empty">{tasks.length===0?'فهرستت هنوز خالیه؛ اولین وظیفه‌ات رو اضافه کن ✨':'در این فیلتر وظیفه‌ای پیدا نشد.'}</div>}</div>
       <div className="empty-hint">امشب هم برای خودت وقت بگذار <span>☾</span></div></> : null}</motion.div>
     </section><button className="fab" onClick={openQuickAdd} aria-label="افزودن کار"><Plus/></button>
     <nav className="bottom-nav">{nav.map(({label,Icon})=><button onClick={()=>navigate(label)} className={activeNav===label?'current':''} key={label}><Icon/><span>{label}</span></button>)}</nav>

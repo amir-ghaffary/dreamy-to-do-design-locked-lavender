@@ -12,6 +12,7 @@ import './styles/settings.css'
 import './styles/app-shell.css'
 import './styles/home.css'
 import './styles/music-player.css'
+import './styles/upgrade.css'
 
 applyTheme(getStoredThemeId())
 

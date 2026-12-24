@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
-import { ChevronDown, ChevronUp, FileMusic, ListMusic, LoaderCircle, Music2, Pause, Play, Plus, Repeat2, Shuffle, SkipBack, SkipForward, Trash2, Upload, Volume2, X } from 'lucide-react'
+import { ChevronDown, ChevronUp, FileMusic, ListMusic, LoaderCircle, Music2, Pause, Play, Plus, Repeat2, Shuffle, SkipBack, SkipForward, Trash2, Upload, Volume2, X, ArrowRight } from 'lucide-react'
 import { blobToDataUrl, readAudioMetadata } from '../utils/audioMetadata.js'
 import { loadUserTracks, removeUserTrack, saveUserTrack } from '../utils/musicStorage.js'
 
@@ -53,6 +53,14 @@ export default function MusicPlayer({ addRequested, onAddHandled }) {
   useEffect(() => {
     if (addRequested) { setAddOpen(true); onAddHandled?.() }
   }, [addRequested, onAddHandled])
+  useEffect(() => {
+    if (!addOpen) return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKey = event => { if (event.key === 'Escape') setAddOpen(false) }
+    window.addEventListener('keydown', onKey)
+    return () => { document.body.style.overflow = previousOverflow; window.removeEventListener('keydown', onKey) }
+  }, [addOpen])
   useEffect(() => {
     const audio = audioRef.current
     if (!audio || !current) return
@@ -134,6 +142,16 @@ export default function MusicPlayer({ addRequested, onAddHandled }) {
     <div className="music-library-actions"><button onClick={()=>setPlaylistOpen(value=>!value)} aria-expanded={playlistOpen}><ListMusic size={17}/><span>فهرست</span>{playlistOpen?<ChevronUp size={14}/>:<ChevronDown size={14}/>}</button><button onClick={()=>setAddOpen(true)} aria-label="اضافه کردن آهنگ"><Plus size={18}/></button></div>
     {error && <p className="music-error">{error}</p>}
     {playlistOpen && <div className="music-playlist">{tracks.map((track, index) => <div className={`playlist-row ${index===trackIndex?'current':''}`} key={track.id}><button className="playlist-select" onClick={()=>playTrack(index)}><img src={track.cover || '/moonlit-sakura-rooftop.png'} alt=""/><span><b>{track.title}</b><small>{track.artist}</small></span>{index===trackIndex && <span className="playing-dot">●</span>}</button>{!track.builtIn && <button className={`playlist-delete ${removing===track.id?'confirm':''}`} onClick={()=>deleteTrack(track)} aria-label={removing===track.id?'تأیید حذف آهنگ':'حذف آهنگ'}>{removing===track.id ? <span>تأیید</span> : <Trash2 size={15}/>}</button>}</div>)}</div>}
-    {addOpen && <div className="music-modal-layer" onClick={()=>setAddOpen(false)}><motion.form className="music-modal" dir="rtl" initial={{opacity:0,scale:.95,y:12}} animate={{opacity:1,scale:1,y:0}} onClick={event=>event.stopPropagation()} onSubmit={addTrack}><button type="button" className="music-modal-close" onClick={()=>setAddOpen(false)} aria-label="بستن"><X size={19}/></button><span className="music-modal-icon"><Music2 size={22}/></span><h2>اضافه کردن آهنگ</h2><p>آهنگ مورد علاقه‌ات را به فضای آرام خود اضافه کن.</p><label className="music-file-input"><input type="file" accept="audio/mpeg,audio/wav,audio/mp4,audio/ogg,audio/aac,.mp3,.wav,.m4a,.ogg,.aac" onChange={event=>chooseFile(event.target.files?.[0])}/><Upload size={17}/><span>{newFile ? newFile.name : 'انتخاب فایل آهنگ'}</span></label><div className="music-form-grid"><label>نام آهنگ<input value={draft.title} onChange={event=>setDraft(value=>({...value,title:event.target.value}))} placeholder="نام آهنگ"/></label><label>نام خواننده<input value={draft.artist} onChange={event=>setDraft(value=>({...value,artist:event.target.value}))} placeholder="نام خواننده"/></label></div><label className="music-cover-picker">{draft.cover ? <img src={draft.cover} alt="پیش‌نمایش کاور"/> : <FileMusic size={22}/>}<span>کاور سفارشی</span><input type="file" accept="image/*" onChange={event=>chooseCover(event.target.files?.[0])}/></label><div className="music-modal-actions"><button type="button" onClick={()=>setAddOpen(false)}>لغو</button><button type="submit" disabled={saving}>{saving?<LoaderCircle className="spin" size={16}/>:<Plus size={16}/>}افزودن به پلیر</button></div></motion.form></div>}
+    {addOpen && <motion.div className="music-add-page" dir="rtl" role="dialog" aria-modal="true" aria-label="اضافه کردن آهنگ" initial={{opacity:0,y:24}} animate={{opacity:1,y:0}} transition={{duration:.22,ease:'easeOut'}}>
+      <header className="music-add-head"><button type="button" className="music-add-back" onClick={()=>setAddOpen(false)} aria-label="بازگشت"><ArrowRight size={20}/></button><div><h2>اضافه کردن آهنگ</h2><p>آهنگ مورد علاقه‌ات را به فضای آرام خود اضافه کن.</p></div><span className="music-add-icon"><Music2 size={22}/></span></header>
+      <form className="music-add-form" onSubmit={addTrack}>
+        <label className="music-add-file"><input type="file" accept="audio/mpeg,audio/wav,audio/mp4,audio/ogg,audio/aac,.mp3,.wav,.m4a,.ogg,.aac" onChange={event=>chooseFile(event.target.files?.[0])}/><Upload size={26}/><b>{newFile ? newFile.name : 'انتخاب فایل آهنگ'}</b><small>{newFile ? 'برای تغییر فایل، دوباره لمس کن' : 'MP3، WAV، M4A یا OGG از گوشی‌ات'}</small></label>
+        <label className="music-add-field">نام آهنگ<input value={draft.title} onChange={event=>setDraft(value=>({...value,title:event.target.value}))} placeholder="نام آهنگ"/></label>
+        <label className="music-add-field">نام خواننده<input value={draft.artist} onChange={event=>setDraft(value=>({...value,artist:event.target.value}))} placeholder="نام خواننده"/></label>
+        <label className="music-add-cover">{draft.cover ? <img src={draft.cover} alt="پیش‌نمایش کاور"/> : <FileMusic size={26}/>}<span><b>کاور سفارشی</b><small>اختیاری؛ یک عکس برای آهنگ انتخاب کن</small></span><input type="file" accept="image/*" onChange={event=>chooseCover(event.target.files?.[0])}/></label>
+        {error && <p className="music-error">{error}</p>}
+        <div className="music-add-actions"><button type="button" className="music-add-cancel" onClick={()=>setAddOpen(false)}>لغو</button><button type="submit" className="music-add-submit" disabled={saving || !newFile}>{saving?<LoaderCircle className="spin" size={17}/>:<Plus size={17}/>}افزودن به پلیر</button></div>
+      </form>
+    </motion.div>}
   </section>
 }

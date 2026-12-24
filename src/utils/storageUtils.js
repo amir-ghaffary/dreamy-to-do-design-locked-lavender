@@ -1,10 +1,16 @@
 export const STORAGE_VERSION = 1
 export function readStore(key, fallback) {
+  const raw = (() => { try { return localStorage.getItem(key) } catch { return null } })()
+  if (raw == null) return fallback
   try {
-    const parsed = JSON.parse(localStorage.getItem(key))
-    if (!parsed || parsed.version !== STORAGE_VERSION) return fallback
+    const parsed = JSON.parse(raw)
+    if (!parsed || parsed.version !== STORAGE_VERSION) throw new Error('version')
     return parsed.data ?? fallback
-  } catch { return fallback }
+  } catch {
+    // Never silently destroy unreadable/older data: keep a copy aside first.
+    try { if (!localStorage.getItem(`${key}__corrupt_backup`)) localStorage.setItem(`${key}__corrupt_backup`, raw) } catch {}
+    return fallback
+  }
 }
 export function writeStore(key, data) {
   try { localStorage.setItem(key, JSON.stringify({ version: STORAGE_VERSION, data })); return true } catch (error) { console.warn(`Could not save ${key}`, error); return false }
