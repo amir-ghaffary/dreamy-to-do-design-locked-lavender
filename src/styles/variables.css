@@ -1,1 +1,78 @@
-:root{font-family:'Vazirmatn',Tahoma,sans-serif;color-scheme:dark;--midnight:#171329;--night:#211a39;--lavender:#c7a0f4;--lilac:#e4c9ff;--pink:#f49bd4;--muted:#aaa0c2;--line:rgba(212,174,255,.18);--panel:rgba(42,34,67,.78);--text:#f8f0ff;--font:'Vazirmatn',Tahoma,sans-serif}
+/* Theme system -------------------------------------------------------------
+   The default (lavender) theme keeps the original palette exactly.
+   Other themes rotate the hue of the whole palette: core colors are
+   redefined below, and hard-coded colors in the other stylesheets are
+   written as hsl(from <original> calc(h + var(--hue-shift)) s l), so a
+   single --hue-shift value recolors the entire app while gold/green
+   semantic colors (streaks, success states) stay put. */
+:root{
+  font-family:'Vazirmatn',Tahoma,sans-serif;
+  color-scheme:dark;
+  --hue-shift:0;
+  --midnight:#171329;
+  --night:#211a39;
+  --lavender:#c7a0f4;
+  --lilac:#e4c9ff;
+  --pink:#f49bd4;
+  --muted:#aaa0c2;
+  --line:rgba(212,174,255,.18);
+  --panel:rgba(42,34,67,.78);
+  --text:#f8f0ff;
+  --font:'Vazirmatn',Tahoma,sans-serif;
+}
+
+/* آبی آسمانی — sky blue */
+:root[data-theme="sky"]{
+  --hue-shift:-65;
+  --midnight:#132729;
+  --night:#1a3539;
+  --lavender:#a0d4f4;
+  --lilac:#c9e8ff;
+  --pink:#b49bf4;
+  --muted:#a0bbc2;
+  --line:rgba(174,224,255,.18);
+  --panel:rgba(34,62,67,.78);
+  --text:#f0f8ff;
+}
+
+/* سبز نعنایی — mint */
+:root[data-theme="mint"]{
+  --hue-shift:-115;
+  --midnight:#132919;
+  --night:#1a3924;
+  --lavender:#a0f4ce;
+  --lilac:#c9ffe8;
+  --pink:#9bcdf4;
+  --muted:#a0c2ad;
+  --line:rgba(174,255,219,.18);
+  --panel:rgba(34,67,45,.78);
+  --text:#f0fff9;
+}
+
+/* غروب هلویی — sunset peach */
+:root[data-theme="sunset"]{
+  --hue-shift:95;
+  --midnight:#291318;
+  --night:#391a20;
+  --lavender:#f4a4a0;
+  --lilac:#ffcdc9;
+  --pink:#f4ef9b;
+  --muted:#c2a0a4;
+  --line:rgba(255,178,174,.18);
+  --panel:rgba(67,34,40,.78);
+  --text:#fff2f0;
+}
+
+/* رز صورتی — rose */
+:root[data-theme="rose"]{
+  --hue-shift:45;
+  --midnight:#281329;
+  --night:#381a39;
+  --lavender:#f4a0e2;
+  --lilac:#ffc9f1;
+  --pink:#f4a59b;
+  --muted:#c2a0c0;
+  --line:rgba(255,174,237,.18);
+  --panel:rgba(67,34,67,.78);
+  --text:#fff0fb;
+}
