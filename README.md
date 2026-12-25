@@ -95,7 +95,7 @@ dreamy-to-do/
 
 ```bash
 # ۱. کلون کردن مخزن
-git clone https://github.com/ghaffaryamirhossein4-spec/dreamy-to-do-design-locked-lavender.git
+git clone https://github.com/amir-ghaffary/dreamy-to-do-design-locked-lavender.git
 cd dreamy-to-do-design-locked-lavender
 
 # ۲. نصب وابستگی‌ها
@@ -130,7 +130,7 @@ npm run dev
 
 ## مشارکت
 
-پیشنهاد و گزارش باگ از طریق [Issues](https://github.com/ghaffaryamirhossein4-spec/dreamy-to-do-design-locked-lavender/issues) خوش‌آمد است. برای تغییر کد، لطفاً اول یک Issue باز کنید تا دربارهٔ تغییر صحبت کنیم.
+پیشنهاد و گزارش باگ از طریق [Issues](https://github.com/amir-ghaffary/dreamy-to-do-design-locked-lavender/issues) خوش‌آمد است. برای تغییر کد، لطفاً اول یک Issue باز کنید تا دربارهٔ تغییر صحبت کنیم.
 
 ## دربارهٔ توسعه
 
